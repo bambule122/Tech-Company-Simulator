@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using MMO.Creator.Save;
 using UnityEngine;
 
 namespace MMO.Creator.World
@@ -55,6 +56,23 @@ namespace MMO.Creator.World
                     detail > 0.63f ? TerrainKind.Forest : TerrainKind.Grass;
                 cells[x, y] = new WorldCell(terrain, elevation);
             }
+        }
+
+        public void ApplySave(WorldSaveData data)
+        {
+            if (data == null) throw new ArgumentNullException(nameof(data));
+            data.Validate();
+            width = data.width;
+            height = data.height;
+            generationSeed = data.seed;
+            cells = new WorldCell[width, height];
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                int index = y * width + x;
+                cells[x, y] = new WorldCell((TerrainKind)data.terrain[index], data.elevation[index]);
+            }
+            RenderWorld();
         }
 
         public bool TrySetTerrain(int x, int y, TerrainKind terrain)
