@@ -28,3 +28,6 @@ GitHub Actions → Android APK → артефакт **DevCompanySimulator-debug-
 ## Технологии
 
 Android Kotlin WebView, HTML, CSS, JavaScript. Офлайн, локальные сохранения.
+
+
+Обложка: `app/src/main/assets/cover.webp` — используется на стартовом экране и главной панели.
