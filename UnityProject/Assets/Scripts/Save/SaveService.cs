@@ -14,6 +14,7 @@ namespace MMO.Creator.Save
 
         public static void Save(WorldGrid world, int seed, SimulationClock clock)
         {
+            if (world == null) throw new ArgumentNullException(nameof(world));
             if (clock == null) throw new ArgumentNullException(nameof(clock));
             var data = WorldSaveData.Capture(world, seed, clock.ElapsedGameMinutes);
             data.Validate();
@@ -22,12 +23,28 @@ namespace MMO.Creator.Save
             string backupPath = SavePath + ".bak";
             Directory.CreateDirectory(Application.persistentDataPath);
             File.WriteAllText(tempPath, json, new UTF8Encoding(false));
-            if (File.Exists(SavePath))
+
+            bool movedOriginal = false;
+            try
             {
-                if (File.Exists(backupPath)) File.Delete(backupPath);
-                File.Replace(tempPath, SavePath, backupPath);
+                if (File.Exists(SavePath))
+                {
+                    if (File.Exists(backupPath)) File.Delete(backupPath);
+                    File.Move(SavePath, backupPath);
+                    movedOriginal = true;
+                }
+                File.Move(tempPath, SavePath);
             }
-            else File.Move(tempPath, SavePath);
+            catch
+            {
+                if (movedOriginal && !File.Exists(SavePath) && File.Exists(backupPath))
+                    File.Move(backupPath, SavePath);
+                throw;
+            }
+            finally
+            {
+                if (File.Exists(tempPath)) File.Delete(tempPath);
+            }
         }
 
         public static WorldSaveData Load()
@@ -37,6 +54,15 @@ namespace MMO.Creator.Save
             if (data == null) throw new InvalidDataException("Save file is empty or malformed.");
             data.Validate();
             return data;
+        }
+
+        public static void LoadInto(WorldGrid world, SimulationClock clock)
+        {
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            if (clock == null) throw new ArgumentNullException(nameof(clock));
+            var data = Load();
+            world.ApplySave(data);
+            clock.RestoreTime(data.elapsedGameMinutes);
         }
     }
 }
