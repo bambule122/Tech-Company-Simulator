@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MMO.Creator.World
@@ -22,10 +23,12 @@ namespace MMO.Creator.World
         [SerializeField] private int generationSeed = 1939;
         private WorldCell[,] cells;
         private Transform generatedRoot;
+        private readonly Dictionary<TerrainKind, Material> materials = new Dictionary<TerrainKind, Material>();
 
         public int Width => width;
         public int Height => height;
         public WorldCell[,] Cells => cells;
+        public int GenerationSeed => generationSeed;
 
         private void Awake()
         {
@@ -56,41 +59,71 @@ namespace MMO.Creator.World
 
         public bool TrySetTerrain(int x, int y, TerrainKind terrain)
         {
-            if (!IsValid(x, y)) return false;
+            if (!IsValid(x, y) || !Enum.IsDefined(typeof(TerrainKind), terrain)) return false;
             cells[x, y].Terrain = terrain;
-            RenderCell(x, y);
+            RenderWorld();
             return true;
         }
 
         public bool IsValid(int x, int y) => cells != null && x >= 0 && y >= 0 && x < width && y < height;
-
         public Vector3 CellToWorld(int x, int y) => new Vector3((x - width * 0.5f) * cellSize, 0f, (y - height * 0.5f) * cellSize);
 
         private void RenderWorld()
         {
-            if (generatedRoot != null) Destroy(generatedRoot.gameObject);
+            if (cells == null) return;
+            if (generatedRoot != null)
+            {
+                if (Application.isPlaying) Destroy(generatedRoot.gameObject);
+                else DestroyImmediate(generatedRoot.gameObject);
+            }
             generatedRoot = new GameObject("Generated Terrain").transform;
             generatedRoot.SetParent(transform, false);
-            for (int x = 0; x < width; x++)
-            for (int y = 0; y < height; y++) RenderCell(x, y);
+
+            foreach (TerrainKind kind in Enum.GetValues(typeof(TerrainKind)))
+            {
+                var vertices = new List<Vector3>();
+                var triangles = new List<int>();
+                var uvs = new List<Vector2>();
+                for (int x = 0; x < width; x++)
+                for (int y = 0; y < height; y++)
+                {
+                    if (cells[x, y].Terrain != kind) continue;
+                    float elevation = cells[x, y].Elevation * 0.35f;
+                    Vector3 center = CellToWorld(x, y) + Vector3.up * elevation;
+                    float half = cellSize * 0.49f;
+                    int start = vertices.Count;
+                    vertices.Add(center + new Vector3(-half, 0, -half));
+                    vertices.Add(center + new Vector3(-half, 0, half));
+                    vertices.Add(center + new Vector3(half, 0, half));
+                    vertices.Add(center + new Vector3(half, 0, -half));
+                    triangles.Add(start); triangles.Add(start + 1); triangles.Add(start + 2);
+                    triangles.Add(start); triangles.Add(start + 2); triangles.Add(start + 3);
+                    uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(0, 1));
+                    uvs.Add(new Vector2(1, 1)); uvs.Add(new Vector2(1, 0));
+                }
+                if (vertices.Count == 0) continue;
+                var mesh = new Mesh { name = kind + " terrain mesh", indexFormat = vertices.Count > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+                mesh.SetVertices(vertices);
+                mesh.SetTriangles(triangles, 0);
+                mesh.SetUVs(0, uvs);
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                var terrainObject = new GameObject(kind + " terrain");
+                terrainObject.transform.SetParent(generatedRoot, false);
+                terrainObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+                terrainObject.AddComponent<MeshRenderer>().sharedMaterial = GetMaterial(kind);
+            }
         }
 
-        private void RenderCell(int x, int y)
+        private Material GetMaterial(TerrainKind kind)
         {
-            if (generatedRoot == null || !IsValid(x, y)) return;
-            var name = $"Cell_{x}_{y}";
-            var existing = generatedRoot.Find(name);
-            if (existing != null) Destroy(existing.gameObject);
-            var tile = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            tile.name = name;
-            tile.transform.SetParent(generatedRoot, false);
-            tile.transform.localPosition = CellToWorld(x, y) + Vector3.down * 0.12f;
-            tile.transform.localScale = new Vector3(cellSize * 0.98f, 0.2f + cells[x, y].Elevation * 0.18f, cellSize * 0.98f);
-            var renderer = tile.GetComponent<Renderer>();
-            renderer.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
-            renderer.sharedMaterial.color = TerrainColor(cells[x, y].Terrain);
-            var collider = tile.GetComponent<BoxCollider>();
-            if (collider != null) collider.size = Vector3.one;
+            if (materials.TryGetValue(kind, out Material cached) && cached != null) return cached;
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) throw new InvalidOperationException("No supported terrain shader is available.");
+            var material = new Material(shader) { name = kind + " material", color = TerrainColor(kind) };
+            materials[kind] = material;
+            return material;
         }
 
         private static Color TerrainColor(TerrainKind kind)
@@ -105,6 +138,12 @@ namespace MMO.Creator.World
                 case TerrainKind.Snow: return new Color(0.85f, 0.90f, 0.94f);
                 default: return new Color(0.22f, 0.48f, 0.22f);
             }
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var material in materials.Values)
+                if (material != null) Destroy(material);
         }
     }
 }
