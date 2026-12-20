@@ -1,0 +1,32 @@
+name: Unity Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ unity-development ]
+    paths:
+      - 'UnityProject/**'
+      - '.github/workflows/unity-android.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Android APK with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityProject
+          unityVersion: 6000.0.35f1
+          targetPlatform: Android
+          buildMethod: MMO.Creator.Editor.AndroidBuild.Build
+          androidAppBundle: false
+          customParameters: -quit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MMO-Creator-World-Simulator-APK
+          path: UnityProject/Build/MMO_Creator_World_Simulator.apk
+          if-no-files-found: error
+          retention-days: 30
