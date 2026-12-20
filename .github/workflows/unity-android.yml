@@ -7,7 +7,7 @@ on:
       - 'UnityProject/**'
       - '.github/workflows/unity-android.yml'
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +23,31 @@ jobs:
             echo "::error::Unity Personal license secrets are missing. Add UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD in repository Settings > Secrets and variables > Actions."
             exit 1
           fi
+      - name: Run EditMode tests
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityProject
+          unityVersion: 6000.0.35f1
+          testMode: EditMode
+          artifactsPath: artifacts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MMO-Creator-Unity-Test-Results
+          path: artifacts
+          if-no-files-found: warn
+          retention-days: 14
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
       - name: Build Android APK with Unity
         uses: game-ci/unity-builder@v4
         env:
