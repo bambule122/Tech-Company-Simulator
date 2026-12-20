@@ -9,8 +9,7 @@ namespace MMO.Creator.Core
         private static void EnsureBootstrap()
         {
             if (FindFirstObjectByType<GameBootstrap>() != null) return;
-            var root = new GameObject("MMO Creator Runtime");
-            root.AddComponent<GameBootstrap>();
+            new GameObject("MMO Creator Runtime").AddComponent<GameBootstrap>();
         }
 
         private void Awake()
@@ -33,16 +32,20 @@ namespace MMO.Creator.Core
             else if (Camera.main.GetComponent<World.IsometricCameraController>() == null)
                 Camera.main.gameObject.AddComponent<World.IsometricCameraController>();
 
+            if (FindFirstObjectByType<Light>() == null)
+            {
+                var lightObject = new GameObject("World Key Light");
+                var light = lightObject.AddComponent<Light>();
+                light.type = LightType.Directional;
+                light.intensity = 1.15f;
+                light.color = new Color(1f, 0.96f, 0.86f);
+                lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            }
+
             if (FindFirstObjectByType<World.WorldGrid>() == null)
-            {
-                var world = new GameObject("World");
-                world.AddComponent<World.WorldGrid>();
-            }
+                new GameObject("World").AddComponent<World.WorldGrid>();
             if (FindFirstObjectByType<Simulation.SimulationClock>() == null)
-            {
-                var simulation = new GameObject("Simulation");
-                simulation.AddComponent<Simulation.SimulationClock>();
-            }
+                new GameObject("Simulation").AddComponent<Simulation.SimulationClock>();
         }
     }
 }

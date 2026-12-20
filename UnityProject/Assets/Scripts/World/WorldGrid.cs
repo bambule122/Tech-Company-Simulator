@@ -119,8 +119,7 @@ namespace MMO.Creator.World
         {
             if (materials.TryGetValue(kind, out Material cached) && cached != null) return cached;
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
-            if (shader == null) throw new InvalidOperationException("No supported terrain shader is available.");
+            if (shader == null) throw new InvalidOperationException("URP/Lit shader is missing. Verify the Universal Render Pipeline package.");
             var material = new Material(shader) { name = kind + " material", color = TerrainColor(kind) };
             materials[kind] = material;
             return material;
@@ -143,7 +142,11 @@ namespace MMO.Creator.World
         private void OnDestroy()
         {
             foreach (var material in materials.Values)
-                if (material != null) Destroy(material);
+            {
+                if (material == null) continue;
+                if (Application.isPlaying) Destroy(material);
+                else DestroyImmediate(material);
+            }
         }
     }
 }
