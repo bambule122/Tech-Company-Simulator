@@ -1,6 +1,4 @@
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace MMO.Creator.Core
 {
@@ -30,7 +28,11 @@ namespace MMO.Creator.Core
                 camera.transform.position = new Vector3(12f, 18f, -12f);
                 camera.transform.rotation = Quaternion.Euler(45f, -45f, 0f);
                 cameraObject.AddComponent<AudioListener>();
+                cameraObject.AddComponent<World.IsometricCameraController>();
             }
+            else if (Camera.main.GetComponent<World.IsometricCameraController>() == null)
+                Camera.main.gameObject.AddComponent<World.IsometricCameraController>();
+
             if (FindFirstObjectByType<World.WorldGrid>() == null)
             {
                 var world = new GameObject("World");
