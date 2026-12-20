@@ -46,6 +46,8 @@ namespace MMO.Creator.Core
                 new GameObject("World").AddComponent<World.WorldGrid>();
             if (FindFirstObjectByType<Simulation.SimulationClock>() == null)
                 new GameObject("Simulation").AddComponent<Simulation.SimulationClock>();
+            if (FindFirstObjectByType<Save.WorldAutoSave>() == null)
+                new GameObject("World Autosave").AddComponent<Save.WorldAutoSave>();
         }
     }
 }
