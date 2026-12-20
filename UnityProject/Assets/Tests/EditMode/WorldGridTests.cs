@@ -3,6 +3,7 @@ using UnityEngine;
 using MMO.Creator.World;
 using MMO.Creator.Save;
 using MMO.Creator.Content;
+using MMO.Creator.Simulation;
 
 namespace MMO.Creator.Tests
 {
@@ -73,6 +74,41 @@ namespace MMO.Creator.Tests
                 Assert.AreEqual(1, database.Records.Count);
             }
             finally { Object.DestroyImmediate(database); }
+        }
+
+        [Test]
+        public void SimulationClockAccumulatesFractionalMinutes()
+        {
+            var root = new GameObject("clock-test");
+            try
+            {
+                var clock = root.AddComponent<SimulationClock>();
+                clock.AdvanceRealSeconds(0.25f);
+                clock.AdvanceRealSeconds(0.25f);
+                clock.AdvanceRealSeconds(0.25f);
+                Assert.AreEqual(0L, clock.ElapsedGameMinutes);
+                clock.AdvanceRealSeconds(0.25f);
+                Assert.AreEqual(1L, clock.ElapsedGameMinutes);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void SimulationClockHonorsSpeedAndPause()
+        {
+            var root = new GameObject("clock-speed-test");
+            try
+            {
+                var clock = root.AddComponent<SimulationClock>();
+                Assert.IsTrue(clock.SetSpeed(2f));
+                clock.AdvanceRealSeconds(0.5f);
+                Assert.AreEqual(1L, clock.ElapsedGameMinutes);
+                clock.SetPaused(true);
+                clock.AdvanceRealSeconds(5f);
+                Assert.AreEqual(1L, clock.ElapsedGameMinutes);
+                Assert.IsFalse(clock.SetSpeed(3f));
+            }
+            finally { Object.DestroyImmediate(root); }
         }
     }
 }
