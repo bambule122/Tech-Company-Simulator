@@ -49,6 +49,7 @@ jobs:
           targetPlatform: StandaloneWindows64
           buildName: Tech Company Simulator
           buildsPath: build
+          containerRegistryImageVersion: 4
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
