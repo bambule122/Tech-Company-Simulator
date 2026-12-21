@@ -10,9 +10,9 @@ permissions:
 
 jobs:
   build:
-    name: Build Windows x64
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    name: Build Windows x64 (IL2CPP)
+    runs-on: windows-2022
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,19 +23,21 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-Windows-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-Windows-IL2CPP-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
+            Library-Windows-IL2CPP-
             Library-Windows-
 
       - name: Check Unity credentials
+        shell: pwsh
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          test -n "$UNITY_LICENSE" || (echo "::error::Missing UNITY_LICENSE secret" && exit 1)
-          test -n "$UNITY_EMAIL" || (echo "::error::Missing UNITY_EMAIL secret" && exit 1)
-          test -n "$UNITY_PASSWORD" || (echo "::error::Missing UNITY_PASSWORD secret" && exit 1)
+          if ([string]::IsNullOrWhiteSpace($env:UNITY_LICENSE)) { throw "Missing UNITY_LICENSE secret" }
+          if ([string]::IsNullOrWhiteSpace($env:UNITY_EMAIL)) { throw "Missing UNITY_EMAIL secret" }
+          if ([string]::IsNullOrWhiteSpace($env:UNITY_PASSWORD)) { throw "Missing UNITY_PASSWORD secret" }
 
       - name: Build project
         uses: game-ci/unity-builder@v4
@@ -49,7 +51,6 @@ jobs:
           targetPlatform: StandaloneWindows64
           buildName: Tech Company Simulator
           buildsPath: build
-          containerRegistryImageVersion: 4
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
